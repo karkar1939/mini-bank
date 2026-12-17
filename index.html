@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Mini Bank: create accounts, move US dollars, and review every balance change.">
+  <title>Mini Bank — Radomir Konovalov</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script defer src="logic.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="index.html" aria-label="Mini Bank home"><span class="brand-mark">MB</span><span>Mini Bank</span></a>
+    <div class="header-tools"><button class="header-button" id="language-toggle" type="button">Русский</button><button class="header-button" id="theme-toggle" type="button" aria-pressed="false">Dark mode</button><div class="connection" id="connection-status" role="status"><span class="status-dot"></span> Local mode</div></div>
+  </header>
+
+  <main class="shell">
+    <section class="intro" aria-labelledby="page-title">
+      <div>
+        <p class="eyebrow">US dollar account workspace</p>
+        <h1 id="page-title">Mini Bank</h1>
+        <p class="intro-copy">Create accounts, make careful moves, and keep a transparent balance history after every step.</p>
+      </div>
+      <div class="intro-note" aria-label="Transfer rule">
+        <span class="note-label">Transfer rule</span>
+        <strong>2% fee</strong>
+        <span>Fee is charged to the sender.</span>
+      </div>
+    </section>
+
+    <section class="summary-row" aria-label="Account summary">
+      <div class="summary-block summary-total"><span class="summary-label">Total balance</span><strong id="total-balance">$0.00</strong><span class="summary-foot" id="account-count">0 accounts</span></div>
+      <div class="summary-block"><span class="summary-label">Checking</span><strong id="checking-balance">$0.00</strong><span class="summary-foot">Available now</span></div>
+      <div class="summary-block"><span class="summary-label">Savings</span><strong id="savings-balance">$0.00</strong><span class="summary-foot">Set aside</span></div>
+    </section>
+
+    <div class="state-message" id="global-message" role="status" aria-live="polite" hidden></div>
+
+    <section class="workspace-grid">
+      <div class="primary-column">
+        <section class="panel accounts-panel" aria-labelledby="accounts-heading">
+          <div class="panel-heading"><div><p class="eyebrow">Overview</p><h2 id="accounts-heading">Accounts</h2></div><button class="button button-primary" id="open-account-form">Create account</button></div>
+          <div id="accounts-list" class="accounts-list" aria-live="polite"></div>
+          <div id="accounts-empty" class="empty-state"><span class="empty-illustration" aria-hidden="true">＋</span><h3>Start with an account</h3><p>Create a checking or savings account to see your balance here.</p><button class="button button-secondary" id="empty-create-account">Create your first account</button></div>
+        </section>
+
+        <section class="panel history-panel" aria-labelledby="history-heading">
+          <div class="panel-heading"><div><p class="eyebrow">Audit trail</p><h2 id="history-heading">Recent activity</h2></div><span class="small-caption">Balance after each step</span></div>
+          <div id="history-list" class="history-list" aria-live="polite"></div>
+          <div id="history-empty" class="empty-inline">Your account history will appear here after your first deposit or transfer.</div>
+        </section>
+      </div>
+
+      <aside class="side-column">
+        <section class="panel action-panel" aria-labelledby="deposit-heading">
+          <div class="panel-heading compact"><div><p class="eyebrow">Add funds</p><h2 id="deposit-heading">Deposit</h2></div></div>
+          <form id="deposit-form" class="bank-form">
+            <label for="deposit-account">Account</label><select id="deposit-account" required></select>
+            <label for="deposit-amount">Amount <span>USD</span></label><input id="deposit-amount" type="number" min="0.01" step="0.01" placeholder="0.00" required>
+            <button class="button button-primary full-width" type="submit">Deposit funds</button>
+          </form>
+        </section>
+
+        <section class="panel action-panel" aria-labelledby="withdraw-heading">
+          <div class="panel-heading compact"><div><p class="eyebrow">Take funds out</p><h2 id="withdraw-heading">Withdraw</h2></div></div>
+          <form id="withdraw-form" class="bank-form">
+            <label for="withdraw-account">Account</label><select id="withdraw-account" required></select>
+            <label for="withdraw-amount">Amount <span>USD</span></label><input id="withdraw-amount" type="number" min="0.01" step="0.01" placeholder="0.00" required>
+            <button class="button button-secondary full-width" type="submit">Withdraw funds</button>
+          </form>
+        </section>
+
+        <section class="panel action-panel transfer-panel" aria-labelledby="transfer-heading">
+          <div class="panel-heading compact"><div><p class="eyebrow">Move money</p><h2 id="transfer-heading">Transfer</h2></div><span class="fee-chip">2% fee</span></div>
+          <form id="transfer-form" class="bank-form">
+            <label for="transfer-from">From</label><select id="transfer-from" required></select>
+            <label for="transfer-to">To</label><select id="transfer-to" required></select>
+            <label for="transfer-amount">Amount <span>USD</span></label><input id="transfer-amount" type="number" min="0.01" step="0.01" placeholder="0.00" required>
+            <p class="fee-preview" id="fee-preview">Select accounts and an amount to preview the fee.</p>
+            <button class="button button-dark full-width" type="submit">Transfer money</button>
+          </form>
+        </section>
+      </aside>
+    </section>
+  </main>
+
+  <dialog id="account-dialog" class="account-dialog">
+    <form id="account-form" class="dialog-card" method="dialog">
+      <button type="button" class="dialog-close" id="close-account-form" aria-label="Close account form">×</button>
+      <p class="eyebrow">New account</p><h2>Create an account</h2><p class="dialog-copy">Choose a name that will make your money easy to recognize.</p>
+      <label for="account-name">Account name</label><input id="account-name" type="text" maxlength="40" placeholder="e.g. Everyday spending" required>
+      <fieldset><legend>Account type</legend><label class="radio-option"><input type="radio" name="account-type" value="checking" checked><span><strong>Checking</strong><small>For everyday deposits and withdrawals</small></span></label><label class="radio-option"><input type="radio" name="account-type" value="savings"><span><strong>Savings</strong><small>For money you want to set aside</small></span></label></fieldset>
+      <label for="account-opening-balance">Opening balance <span>USD · optional</span></label><input id="account-opening-balance" type="number" min="0" step="0.01" placeholder="0.00">
+      <div class="dialog-actions"><button type="button" class="button button-quiet" id="cancel-account-form">Cancel</button><button type="submit" class="button button-primary">Create account</button></div>
+    </form>
+  </dialog>
+
+  <footer class="footer"><span>Mini Bank</span><span>Built by Radomir Konovalov</span><a href="tests.html">Run self-tests</a></footer>
+</body>
+</html>
